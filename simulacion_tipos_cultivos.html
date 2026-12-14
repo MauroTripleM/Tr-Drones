@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Tipos de Cultivos y Zonas de Plantación</title>
+  <style>
+    :root {
+      --bg-dark: #07101f;
+      --bg-panel: #0e1a2f;
+      --bg-card: #13233d;
+      --border: #22385c;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-green: #22c55e;
+      --accent-amber: #f59e0b;
+      --accent-purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #10213d 0%, var(--bg-dark) 65%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 20px;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .canvas-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    canvas {
+      width: 100%;
+      height: 440px;
+      display: block;
+      border-radius: 12px;
+      border: 1px solid #1e3354;
+      background: #081324;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .control-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .control-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent-blue);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button {
+      background: #182c4d;
+      color: var(--text-main);
+      border: 1px solid #2b4775;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: #213c69;
+      border-color: var(--accent-blue);
+    }
+
+    button.active {
+      background: var(--accent-blue);
+      color: #04101f;
+      border-color: var(--accent-blue);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent-blue);
+      cursor: pointer;
+    }
+
+    .pill-val {
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      padding: 2px 8px;
+      border-radius: 6px;
+      min-width: 54px;
+      text-align: center;
+    }
+
+    .info-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .crop-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .crop-name {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .zone-tag {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .desc {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+
+    .metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .metric-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .bar-bg {
+      height: 7px;
+      background: #0b1628;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .list-block h3 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .pros h3 { color: #4ade80; }
+    .cons h3 { color: #f87171; }
+    .context h3 { color: #c084fc; }
+
+    ul {
+      padding-left: 18px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+
+    li {
+      margin-bottom: 4px;
+    }
+
+    .fit-banner {
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(168, 85, 247, 0.12);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      font-size: 0.83rem;
+      color: #e9d5ff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="badge">Agricultura y Teledetección</div>
+        <h1>Simulador Comparativo de Tipos de Cultivos</h1>
+        <p class="subtitle">Extensivos, Hortalizas, Viña, Fruta y Pasturas según zona de plantación y escala</p>
+      </div>
+      <div class="pill-val" id="clockBadge">1.0x</div>
+    </header>
+
+    <div class="layout">
+      <div class="card">
+        <div class="canvas-header">
+          <div class="legend">
+            <span><i class="dot" style="background:#eab308;"></i>Extensivos</span>
+            <span><i class="dot" style="background:#22c55e;"></i>Hortalizas</span>
+            <span><i class="dot" style="background:#a855f7;"></i>Viña</span>
+            <span><i class="dot" style="background:#f97316;"></i>Fruta</span>
+            <span><i class="dot" style="background:#38bdf8;"></i>Pasturas</span>
+          </div>
+          <span class="pill-val" id="modeBadge">Vista: Todos</span>
+        </div>
+
+        <canvas id="cropCanvas" width="900" height="440"></canvas>
+
+        <div class="controls-grid">
+          <div class="control-box">
+            <span class="control-label">Tipo de cultivo</span>
+            <div class="btn-group" id="cropButtons">
+              <button data-crop="all" class="active">Todos</button>
+              <button data-crop="extensivos">Extensivos</button>
+              <button data-crop="hortalizas">Hortalizas</button>
+              <button data-crop="vina">Viña</button>
+              <button data-crop="fruta">Fruta</button>
+              <button data-crop="pasturas">Pasturas</button>
+            </div>
+          </div>
+
+          <div class="control-box">
+            <span class="control-label">Zona de plantación (contexto)</span>
+            <div class="btn-group" id="zoneButtons">
+              <button data-zone="regadio" class="active">1. Regadío</button>
+              <button data-zone="secano">2. Secano</button>
+              <button data-zone="montana">3. Montaña</button>
+              <button data-zone="grandes">4. Grandes explotaciones</button>
+              <button data-zone="pequenas">5. Pequeñas explotaciones</button>
+            </div>
+          </div>
+
+          <div class="control-box" style="grid-column: 1 / -1;">
+            <span class="control-label">Velocidad de animación</span>
+            <div class="slider-row">
+              <input type="range" id="speedSlider" min="0.2" max="2.5" step="0.1" value="1.0" />
+              <span class="pill-val" id="speedVal">1.0x</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-stack">
+        <div class="card">
+          <div class="crop-title-row">
+            <div class="crop-name" id="infoTitle">Comparativa General de Cultivos</div>
+            <span class="zone-tag" id="infoZoneTag">Zona de regadío</span>
+          </div>
+          <p class="desc" id="infoDesc">
+            Cada cultivo presenta una arquitectura de cubierta distinta que condiciona el riego, la mecanización y la respuesta espectral ante un dron.
+          </p>
+
+          <div class="metrics">
+            <div>
+              <div class="metric-head"><span>Superficie / Escala habitual</span><span id="mScaleText">Variable</span></div>
+              <div class="bar-bg"><div class="bar-fill" id="mScaleBar" style="width:70%; background:#38bdf8;"></div></div>
+            </div>
+            <div>
+              <div class="metric-head"><span>Demanda hídrica</span><span id="mWaterText">Media</span></div>
+              <div class="bar-bg"><div class="bar-fill" id="mWaterBar" style="width:65%; background:#22c55e;"></div></div>
+            </div>
+            <div>
+              <div class="metric-head"><span>Complejidad de manejo y copas</span><span id="mComplexText">Media</span></div>
+              <div class="bar-bg"><div class="bar-fill" id="mComplexBar" style="width:60%; background:#f59e0b;"></div></div>
+            </div>
+          </div>
+
+          <div class="fit-banner" id="zoneFitBox">
+            <strong>Encaje en zona:</strong> Selecciona un cultivo o cambia la zona de plantación para ver cómo se adapta.
+          </div>
+        </div>
+
+        <div class="card list-block pros">
+          <h3>Ventajas principales</h3>
+          <ul id="prosList"></ul>
+        </div>
+
+        <div class="card list-block cons">
+          <h3>Limitaciones y desventajas</h3>
+          <ul id="consList"></ul>
+        </div>
+
+        <div class="card list-block context">
+          <h3>Diferencias clave en campo y sensor</h3>
+          <ul id="diffList"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CROPS = {
+      all: {
+        name: "Comparativa General de Cultivos",
+        color: "#38bdf8",
+        desc: "Vista conjunta de los cinco grupos agronómicos: cubierta densa continua, hileras intensivas, espalderas leñosas, arbolado frutal y praderas forrajeras.",
+        scale: 75, scaleLabel: "Amplio espectro",
+        water: 65, waterLabel: "Según especie y riego",
+        complex: 68, complexLabel: "De baja a alta",
+        pros: [
+          "Permite contrastar cultivos herbáceos de ciclo corto y cultivos leñosos o forrajeros permanentes.",
+          "Facilita elegir el tipo de dron y el intervalo de vuelo según la uniformidad o heterogeneidad de la parcela."
+        ],
+        cons: [
+          "Mezclar cultivos en una misma escena simplifica sus requerimientos reales de suelo, pendiente y agua.",
+          "La interpretación de índices como el NDVI cambia mucho entre suelo desnudo, copa arbórea y pradera."
+        ],
+        diffs: [
+          "Extensivos y pasturas cubren grandes superficies continuas; hortalizas, viña y fruta presentan mayor estructura en filas o copas.",
+          "La sombra del suelo y la separación entre hileras influyen directamente en las lecturas ópticas."
+        ]
+      },
+      extensivos: {
+        name: "Cultivos Extensivos (Cereales, oleaginosas)",
+        color: "#eab308",
+        desc: "Plantaciones de gran superficie y siembra densa en hileras estrechas, con dosel uniforme que evoluciona desde la emergencia hasta la maduración y senescencia.",
+        scale: 95, scaleLabel: "Muy alta (grandes parcelas)",
+        water: 50, waterLabel: "Baja-media (secano/apoyo)",
+        complex: 42, complexLabel: "Baja-media (muy mecanizable)",
+        pros: [
+          "Alta eficiencia de mecanización y cobertura rápida mediante vuelos de ala fija o rutas automatizadas.",
+          "Dosel homogéneo ideal para mapas zonificados de fertilización nitrogenada y detección de manchas."
+        ],
+        cons: [
+          "Márgenes de beneficio ajustados por hectárea frente a insumos y variabilidad climática.",
+          "En fases de espigado o madurez, el cambio de color natural puede confundirse con estrés si no se calibra bien."
+        ],
+        diffs: [
+          "Forman mantos ondulados y continuos con poca separación visual entre plantas adultas.",
+          "Su respuesta al viento y al ciclo fenológico es muy marcada y homogénea por parcela."
+        ]
+      },
+      hortalizas: {
+        name: "Hortalizas (Tomate, lechuga, brásicas)",
+        color: "#22c55e",
+        desc: "Cultivos intensivos de ciclo corto y alto valor comercial, dispuestos en caballones o líneas precisas con riego localizado y control sanitario frecuente.",
+        scale: 45, scaleLabel: "Media-baja (parcelas intensivas)",
+        water: 85, waterLabel: "Alta y precisa",
+        complex: 88, complexLabel: "Alta (manejo fino y sanitario)",
+        pros: [
+          "Alto valor de la cosecha que justifica revisiones frecuentes y tratamientos localizados muy precisos.",
+          "Detección temprana de fallos de riego, salinidad o focos localizados antes de que afecten a toda la hilera."
+        ],
+        cons: [
+          "Alta sensibilidad a golpes de calor, encharcamientos, plagas y enfermedades de rápida propagación.",
+          "Entre hileras o plásticos de acolchado suele verse suelo, lo que exige calibrar bien la señal del cultivo."
+        ],
+        diffs: [
+          "Presentan líneas bien definidas, porte bajo y cambios rápidos de biomasa en pocas semanas.",
+          "Requieren alta resolución espacial para distinguir planta individual frente a suelo o malas hierbas."
+        ]
+      },
+      vina: {
+        name: "Viña (Viñedo en espaldera o vaso)",
+        color: "#a855f7",
+        desc: "Cultivo leñoso perenne estructurado en calles y filas (cepas o espalderas), donde el vigor vegetativo debe equilibrarse con la calidad de la uva.",
+        scale: 65, scaleLabel: "Media-alta",
+        water: 45, waterLabel: "Moderada / déficit controlado",
+        complex: 78, complexLabel: "Alta (equilibrio vegetativo)",
+        pros: [
+          "Permite aplicar riego deficitario controlado y poda o abonado por zonas según vigor.",
+          "La separación clara entre calles y filas facilita segmentar la vegetación de la cubierta del suelo."
+        ],
+        cons: [
+          "Un exceso de vigor o de agua puede perjudicar la maduración y el perfil enológico de la uva.",
+          "Las sombras proyectadas por las hileras y el suelo entre calles alteran los píxeles mixtos."
+        ],
+        diffs: [
+          "Alterna hileras leñosas estructuradas con pasillos o cubiertas vegetales intermedias.",
+          "El objetivo no es solo maximizar biomasa verde, sino regular el equilibrio entre hoja y fruto."
+        ]
+      },
+      fruta: {
+        name: "Fruta (Frutales de hueso, pepita o cítricos)",
+        color: "#f97316",
+        desc: "Arbolado frutal de porte medio o alto organizado en marcos de plantación regulares, con copas tridimensionales y volumen de madera y follaje relevante.",
+        scale: 68, scaleLabel: "Media-alta",
+        water: 75, waterLabel: "Media-alta",
+        complex: 82, complexLabel: "Alta (3D, podas y calibres)",
+        pros: [
+          "Permite estimar vigor de copa, uniformidad de plantación y zonas con estrés hídrico o carencias.",
+          "La estructura arbórea facilita detectar árboles débiles, marras o desigualdades de calibre y floración."
+        ],
+        cons: [
+          "La altura de copa, la sombra propia y el volumen 3D complican lecturas planas simplificadas.",
+          "Inversión inicial elevada y ciclos de recuperación largos ante heladas, granizo o plagas."
+        ],
+        diffs: [
+          "Destacan copas individuales o setos frutales elevados sobre troncos y calles definidas.",
+          "La arquitectura vertical y la sombra del árbol son determinantes en el análisis visual y espectral."
+        ]
+      },
+      pasturas: {
+        name: "Pasturas (Praderas y forrajes)",
+        color: "#38bdf8",
+        desc: "Cubiertas herbáceas destinadas a pastoreo directo o siega forrajera, con rebrote continuo y dependencia estrecha de lluvia, temperatura y carga ganadera.",
+        scale: 85, scaleLabel: "Alta (praderas y dehesas/laderas)",
+        water: 60, waterLabel: "Media (lluvia o riego de apoyo)",
+        complex: 52, complexLabel: "Media (rotación y carga)",
+        pros: [
+          "Ayuda a planificar rotaciones de pastoreo, momentos de siega y disponibilidad de forraje.",
+          "Protege el suelo frente a la erosión y mantiene cobertura vegetal buena parte del año."
+        ],
+        cons: [
+          "El pisoteo del ganado y el pastoreo irregular generan heterogeneidad y compactación local.",
+          "La disponibilidad real de forraje depende de la altura y densidad de la hierba, no solo del verdor."
+        ],
+        diffs: [
+          "Forman alfombras herbáceas continuas con variaciones suaves de altura y densidad.",
+          "Su dinámica está muy ligada al ciclo de corte o pastoreo del ganado."
+        ]
+      }
+    };
+
+    const ZONES = {
+      regadio: {
+        label: "1. Zonas de regadío",
+        skyTop: "#0c2d57",
+        skyBot: "#1e5f8a",
+        groundBase: "#24472a",
+        accent: "#38bdf8",
+        note: "Disponibilidad hídrica regulada: favorece hortalizas, frutales y extensivos de alto rendimiento, exigiendo eficiencia en el uso del agua."
+      },
+      secano: {
+        label: "2. Zonas de secano",
+        skyTop: "#1c2842",
+        skyBot: "#5c4d3c",
+        groundBase: "#4a3c28",
+        accent: "#f59e0b",
+        note: "Dependencia principal de la lluvia: encaja mejor con cultivos extensivos rústicos, viña y pasturas adaptadas a periodos secos."
+      },
+      montana: {
+        label: "3. Terrenos de montaña",
+        skyTop: "#13294b",
+        skyBot: "#3b6e8c",
+        groundBase: "#2b4233",
+        accent: "#a855f7",
+        note: "Pendientes, bancales y microclimas: limita maquinaria pesada y favorece viña en ladera, frutales adaptados o pasturas."
+      },
+      grandes: {
+        label: "4. Grandes explotaciones agrícolas",
+        skyTop: "#0e2444",
+        skyBot: "#26547c",
+        groundBase: "#294629",
+        accent: "#eab308",
+        note: "Superficies amplias y continuas: ideal para cultivos extensivos, grandes viñedos o frutales y pasturas con planificación por sectores."
+      },
+      pequenas: {
+        label: "5. Pequeñas explotaciones agrícolas",
+        skyTop: "#142a4a",
+        skyBot: "#2e6b62",
+        groundBase: "#2d4c32",
+        accent: "#22c55e",
+        note: "Parcelas más recogidas y diversas: muy habitual en hortalizas intensivas, huertos frutales, viñas familiares o praderas locales."
+      }
+    };
+
+    const canvas = document.getElementById("cropCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let activeCrop = "all";
+    let activeZone = "regadio";
+    let speed = 1.0;
+    let simTime = 0;
+    let lastTimestamp = performance.now();
+
+    function updateUI() {
+      const crop = CROPS[activeCrop];
+      const zone = ZONES[activeZone];
+
+      document.getElementById("modeBadge").textContent = "Vista: " + (activeCrop === "all" ? "Todos" : crop.name.split(" ")[0]);
+      document.getElementById("infoTitle").textContent = crop.name;
+      document.getElementById("infoZoneTag").textContent = zone.label;
+      document.getElementById("infoDesc").textContent = crop.desc;
+
+      document.getElementById("mScaleText").textContent = crop.scaleLabel;
+      document.getElementById("mScaleBar").style.width = crop.scale + "%";
+
+      document.getElementById("mWaterText").textContent = crop.waterLabel;
+      document.getElementById("mWaterBar").style.width = crop.water + "%";
+
+      document.getElementById("mComplexText").textContent = crop.complexLabel;
+      document.getElementById("mComplexBar").style.width = crop.complex + "%";
+
+      document.getElementById("zoneFitBox").innerHTML =
+        `<strong>${zone.label}:</strong> ${zone.note}`;
+
+      document.getElementById("prosList").innerHTML =
+        crop.pros.map(item => `<li>${item}</li>`).join("");
+
+      document.getElementById("consList").innerHTML =
+        crop.cons.map(item => `<li>${item}</li>`).join("");
+
+      document.getElementById("diffList").innerHTML =
+        crop.diffs.map(item => `<li>${item}</li>`).join("");
+    }
+
+    function drawBackground(w, h, zone) {
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.42);
+      skyGrad.addColorStop(0, zone.skyTop);
+      skyGrad.addColorStop(1, zone.skyBot);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h * 0.42);
+
+      // Montañas de fondo si la zona es montaña o en horizonte suave
+      const horizonY = h * 0.36;
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY);
+      const peaks = activeZone === "montana" ? 7 : 5;
+      const amp = activeZone === "montana" ? 44 : 18;
+      for (let i = 0; i <= peaks; i++) {
+        const px = (w / peaks) * i;
+        const py = horizonY - (i % 2 === 0 ? amp : amp * 0.35);
+        ctx.lineTo(px, py);
+      }
+      ctx.lineTo(w, horizonY + 10);
+      ctx.lineTo(0, horizonY + 10);
+      ctx.closePath();
+      ctx.fillStyle = activeZone === "montana" ? "#263b54" : "#182d42";
+      ctx.fill();
+
+      // Suelo base
+      const groundGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+      groundGrad.addColorStop(0, zone.groundBase);
+      groundGrad.addColorStop(1, "#0d1b12");
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      // Líneas de perspectiva del terreno
+      ctx.strokeStyle = "rgba(255,255,255,0.06)";
+      ctx.lineWidth = 1;
+      for (let i = 1; i <= 8; i++) {
+        const y = horizonY + ((h - horizonY) / 8) * i;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+    }
+
+    function drawExtensivos(x, y, w, h, t) {
+      ctx.fillStyle = "rgba(234, 179, 8, 0.14)";
+      ctx.fillRect(x, y, w, h);
+
+      const rows = 7;
+      for (let r = 0; r < rows; r++) {
+        const ry = y + (h / rows) * r + 10;
+        const sway = Math.sin(t * 2.2 + r * 0.6) * 4;
+        ctx.strokeStyle = r % 2 === 0 ? "#eab308" : "#ca8a04";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let sx = x + 6; sx < x + w - 6; sx += 7) {
+          const tipY = ry - 8 + Math.sin(sx * 0.08 + t * 3 + r) * 2.5;
+          ctx.moveTo(sx, ry + 6);
+          ctx.lineTo(sx + sway, tipY);
+        }
+        ctx.stroke();
+      }
+    }
+
+    function drawHortalizas(x, y, w, h, t) {
+      ctx.fillStyle = "rgba(34, 197, 94, 0.12)";
+      ctx.fillRect(x, y, w, h);
+
+      const beds = 5;
+      for (let b = 0; b < beds; b++) {
+        const by = y + (h / beds) * b + 16;
+        // Surco/caballón
+        ctx.fillStyle = "rgba(120, 72, 36, 0.45)";
+        ctx.fillRect(x + 8, by - 4, w - 16, 10);
+
+        for (let px = x + 16; px < x + w - 16; px += 16) {
+          const pulse = 1 + Math.sin(t * 3 + px * 0.05 + b) * 0.08;
+          ctx.fillStyle = "#22c55e";
+          ctx.beginPath();
+          ctx.arc(px, by + 1, 5.5 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#86efac";
+          ctx.beginPath();
+          ctx.arc(px - 1.5, by - 0.5, 2.2 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawVina(x, y, w, h, t) {
+      ctx.fillStyle = "rgba(168, 85, 247, 0.12)";
+      ctx.fillRect(x, y, w, h);
+
+      const lines = 4;
+      for (let l = 0; l < lines; l++) {
+        const ly = y + (h / lines) * l + 22;
+        // Cable/alambre de espaldera
+        ctx.strokeStyle = "rgba(226, 232, 240, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x + 10, ly - 5);
+        ctx.lineTo(x + w - 10, ly - 5);
+        ctx.stroke();
+
+        for (let vx = x + 20; vx < x + w - 16; vx += 24) {
+          // Tronco
+          ctx.strokeStyle = "#78350f";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(vx, ly + 10);
+          ctx.lineTo(vx, ly - 6);
+          ctx.stroke();
+
+          // Follaje de cepa
+          const shift = Math.sin(t * 2.5 + vx * 0.04 + l) * 1.5;
+          ctx.fillStyle = "#9333ea";
+          ctx.beginPath();
+          ctx.ellipse(vx + shift, ly - 6, 8.5, 5.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#4ade80";
+          ctx.beginPath();
+          ctx.ellipse(vx + shift, ly - 8, 6.5, 3.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawFruta(x, y, w, h, t) {
+      ctx.fillStyle = "rgba(249, 115, 22, 0.12)";
+      ctx.fillRect(x, y, w, h);
+
+      const rows = 3;
+      for (let r = 0; r < rows; r++) {
+        const ry = y + (h / rows) * r + 32;
+        for (let tx = x + 26; tx < x + w - 20; tx += 36) {
+          // Tronco
+          ctx.fillStyle = "#5c3a21";
+          ctx.fillRect(tx - 2.5, ry - 4, 5, 16);
+
+          const sway = Math.sin(t * 2 + tx * 0.03 + r) * 1.8;
+          // Copa
+          ctx.fillStyle = "#15803d";
+          ctx.beginPath();
+          ctx.arc(tx + sway, ry - 10, 12, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Frutos
+          ctx.fillStyle = "#f97316";
+          ctx.beginPath();
+          ctx.arc(tx - 4 + sway, ry - 8, 2.6, 0, Math.PI * 2);
+          ctx.arc(tx + 5 + sway, ry - 11, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawPasturas(x, y, w, h, t) {
+      ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+      ctx.fillRect(x, y, w, h);
+
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.6;
+      for (let gx = x + 6; gx < x + w - 6; gx += 6) {
+        for (let gy = y + 12; gy < y + h - 6; gy += 16) {
+          const bend = Math.sin(t * 2.8 + gx * 0.05 + gy * 0.07) * 3.5;
+          ctx.beginPath();
+          ctx.moveTo(gx, gy);
+          ctx.quadraticCurveTo(gx + bend * 0.5, gy - 5, gx + bend, gy - 10);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function drawDroneScanner(w, h, t) {
+      const scanX = ((Math.sin(t * 0.9) + 1) * 0.5) * (w - 180) + 90;
+      const droneY = 58 + Math.sin(t * 2.4) * 5;
+
+      // Haz de escaneo
+      const grad = ctx.createLinearGradient(scanX, droneY + 10, scanX, h - 20);
+      grad.addColorStop(0, "rgba(56, 189, 248, 0.24)");
+      grad.addColorStop(1, "rgba(56, 189, 248, 0.0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(scanX - 10, droneY + 8);
+      ctx.lineTo(scanX + 10, droneY + 8);
+      ctx.lineTo(scanX + 58, h - 20);
+      ctx.lineTo(scanX - 58, h - 20);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cuerpo del dron
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(scanX - 16, droneY - 5, 32, 10);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(scanX - 24, droneY - 8);
+      ctx.lineTo(scanX + 24, droneY - 8);
+      ctx.stroke();
+    }
+
+    function render(now) {
+      const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+      lastTimestamp = now;
+      simTime += dt * speed;
+
+      const w = canvas.width;
+      const h = canvas.height;
+      const zone = ZONES[activeZone];
+
+      drawBackground(w, h, zone);
+
+      const fieldTop = h * 0.40;
+      const fieldH = h - fieldTop - 16;
+      const marginX = 24;
+      const usableW = w - marginX * 2;
+
+      const items = [
+        { key: "extensivos", label: "Extensivos", fn: drawExtensivos },
+        { key: "hortalizas", label: "Hortalizas", fn: drawHortalizas },
+        { key: "vina", label: "Viña", fn: drawVina },
+        { key: "fruta", label: "Fruta", fn: drawFruta },
+        { key: "pasturas", label: "Pasturas", fn: drawPasturas }
+      ];
+
+      if (activeCrop === "all") {
+        const colW = usableW / items.length;
+        items.forEach((item, idx) => {
+          const cx = marginX + idx * colW;
+          item.fn(cx + 3, fieldTop, colW - 6, fieldH, simTime);
+
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(cx + 3, fieldTop, colW - 6, fieldH);
+
+          ctx.fillStyle = "rgba(7, 16, 31, 0.78)";
+          ctx.fillRect(cx + 7, fieldTop + 6, colW - 14, 22);
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "bold 12px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(item.label, cx + colW / 2, fieldTop + 21);
+        });
+      } else {
+        const chosen = items.find(i => i.key === activeCrop);
+        chosen.fn(marginX, fieldTop, usableW, fieldH, simTime);
+
+        ctx.fillStyle = "rgba(7, 16, 31, 0.82)";
+        ctx.fillRect(marginX + 10, fieldTop + 8, 220, 26);
+        ctx.fillStyle = CROPS[activeCrop].color;
+        ctx.font = "bold 13px system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(CROPS[activeCrop].name, marginX + 18, fieldTop + 25);
+      }
+
+      drawDroneScanner(w, h, simTime);
+      requestAnimationFrame(render);
+    }
+
+    document.querySelectorAll("#cropButtons button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#cropButtons button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeCrop = btn.dataset.crop;
+        updateUI();
+      });
+    });
+
+    document.querySelectorAll("#zoneButtons button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#zoneButtons button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeZone = btn.dataset.zone;
+        updateUI();
+      });
+    });
+
+    const speedSlider = document.getElementById("speedSlider");
+    speedSlider.addEventListener("input", () => {
+      speed = parseFloat(speedSlider.value);
+      const formatted = speed.toFixed(1) + "x";
+      document.getElementById("speedVal").textContent = formatted;
+      document.getElementById("clockBadge").textContent = formatted;
+    });
+
+    updateUI();
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
